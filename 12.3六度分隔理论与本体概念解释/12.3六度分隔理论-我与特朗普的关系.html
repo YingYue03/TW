@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>六度分隔关系网 · 网络图版</title>
+<style>
+:root{
+  --bg:#eef2f7;--surface:#fff;--ink:#16202e;--muted:#64748b;
+  --line:#dbe3ee;--teal:#0f766e;--blue:#2563eb;--amber:#b45309;
+  --shadow:0 1px 2px rgba(16,24,40,.04),0 8px 24px rgba(16,24,40,.06);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  line-height:1.65;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1120px;margin:0 auto;padding:44px 24px 72px}
+
+header.hero{margin-bottom:24px}
+.kicker{display:inline-block;font-size:12px;letter-spacing:.14em;font-weight:700;color:var(--teal);background:#d9f2ee;border:1px solid #b6e3dc;border-radius:999px;padding:4px 12px;margin-bottom:14px}
+h1{font-size:30px;line-height:1.3;margin:0 0 10px;letter-spacing:-.02em}
+.sub{color:var(--muted);font-size:14px;max-width:820px;margin:0}
+.diff{margin:18px 0 0;padding:12px 16px;background:#fff;border:1px solid var(--line);border-left:4px solid var(--teal);border-radius:0 10px 10px 0;font-size:13px;color:#475569}
+.diff b{color:var(--ink)}
+
+.board{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:12px 12px 4px;margin-bottom:20px;overflow-x:auto}
+svg.network{display:block;width:100%;min-width:880px;height:auto}
+svg text{font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif}
+
+/* 分组底色 */
+.zone{fill-opacity:.5}
+.zone-t{font-size:12px;font-weight:700;fill:#94a3b8;letter-spacing:.08em}
+/* 主链连线 */
+.link-main{stroke-width:3.5;fill:none;stroke-linecap:round;opacity:.9}
+.relbox{fill:#fff;stroke:#e2e8f0;stroke-width:1}
+.reltxt{font-size:11px;fill:#475569;font-weight:600}
+.relnum{font-size:9.5px;fill:#94a3b8;font-weight:700}
+/* 节点 */
+.node{cursor:pointer}
+.node .halo{stroke-width:2;fill-opacity:.12}
+.node .core{stroke:#fff;stroke-width:3}
+.node .deg{font-size:13px;font-weight:800;fill:#fff;text-anchor:middle}
+.node .init{font-size:11px;font-weight:800;fill:#475569;text-anchor:middle}
+.node .name{font-size:13px;font-weight:700;fill:#16202e;text-anchor:middle}
+.node .role{font-size:10.5px;fill:#64748b;text-anchor:middle}
+.node.dim{opacity:.35}
+.link-hi{stroke-width:5.5;opacity:1}
+
+.legend{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:12px;color:var(--muted);margin:0 4px 26px}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.legend i{display:inline-block;width:22px;height:0;border-top:3px solid var(--blue)}
+.legend i.dot{width:12px;height:12px;border-radius:50%;background:var(--blue);border:2px solid #fff;box-shadow:0 0 0 1px var(--blue)}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--nc);border-radius:12px;padding:15px 16px;box-shadow:var(--shadow);scroll-margin-top:16px}
+.card.ph{border-style:dashed;border-left-style:solid;background:#fbfcfe}
+.chead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.deg-tag{font-size:11px;font-weight:800;color:var(--nc);letter-spacing:.05em}
+.badge{font-size:10px;padding:2px 7px;border-radius:999px;font-weight:700}
+.b-user{background:#e6f6f2;color:#0f766e}.b-struct{background:#f5f0e6;color:#92610a}.b-verify{background:#eef4ff;color:#1d4ed8}
+.card h2{font-size:16px;margin:0 0 3px}
+.card .ident{font-size:12px;color:var(--muted);margin:0 0 7px}
+.card p.desc{font-size:12.5px;color:#475569;margin:0}
+.card a{color:var(--blue);text-decoration:none;border-bottom:1px solid #bfdbfe}
+
+.sources{margin-top:26px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px 22px;box-shadow:var(--shadow)}
+.sources h2{font-size:16px;margin:0 0 12px}
+.sources ol{margin:0;padding-left:20px;font-size:12.5px;color:#475569}
+.sources li{margin-bottom:8px}
+.sources a{color:var(--blue);text-decoration:none;border-bottom:1px solid #bfdbfe;word-break:break-all}
+.note{margin-top:14px;padding:11px 14px;background:#f8fafc;border-left:3px solid #cbd5e1;border-radius:0 8px 8px 0;font-size:12px;color:var(--muted)}
+footer{text-align:center;color:#94a3b8;font-size:11px;margin-top:26px}
+@media(max-width:640px){.wrap{padding:28px 14px 56px}h1{font-size:24px}.board{padding:6px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <span class="kicker">SIX DEGREES · NETWORK VIEW</span>
+  <h1>从你到特朗普 · 关系网络图</h1>
+  <p class="sub">同一条已核实的六人定律链条，改用节点—连线的网络形态呈现。七个人物节点以实线有向连接，每一段关系都标注性质与依据。</p>
+  <div class="diff"><b>与全班同学关系网的差别：</b>同学关系网是平等、无向、密集的社交网；这张图是<b>有向、分层、弱连接为主</b>的关系链。实线箭头＝链条中的真实关系（标注性质与依据），颜色由青到金表示从起点到终点。</div>
+</header>
+
+<div class="board">
+<svg class="network" viewBox="0 0 1080 660" role="img" aria-label="从你到特朗普的六度关系网络图">
+  <defs>
+    <marker id="ar0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#0f766e"/></marker>
+    <marker id="ar1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#0d9488"/></marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#0891b2"/></marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#2563eb"/></marker>
+    <marker id="ar4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#4f46e5"/></marker>
+    <marker id="ar5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#b45309"/></marker>
+    </defs>
+
+  <!-- 圈层底色 -->
+  <rect class="zone" x="20" y="70" width="250" height="520" rx="18" fill="#ccfbf1"/>
+  <text class="zone-t" x="36" y="96">你的圈层</text>
+  <rect class="zone" x="280" y="70" width="270" height="520" rx="18" fill="#dbeafe"/>
+  <text class="zone-t" x="296" y="96">浙能集团</text>
+  <rect class="zone" x="560" y="70" width="270" height="520" rx="18" fill="#e0e7ff"/>
+  <text class="zone-t" x="576" y="96">康菲石油</text>
+  <rect class="zone" x="840" y="70" width="220" height="520" rx="18" fill="#fef3c7"/>
+  <text class="zone-t" x="856" y="96">白宫 / 政界</text>
+
+  <!-- 主链连线 -->
+  <path id="e0" class="link-main" stroke="#0f766e" marker-end="url(#ar0)" d="M 140 348 C 175 320, 210 296, 236 282"/>
+  <path id="e1" class="link-main" stroke="#0d9488" marker-end="url(#ar1)" d="M 264 292 C 300 320, 348 366, 374 388"/>
+  <path id="e2" class="link-main" stroke="#0891b2" marker-end="url(#ar2)" d="M 416 390 C 452 356, 490 322, 516 306"/>
+  <path id="e3" class="link-main" stroke="#2563eb" marker-end="url(#ar3)" d="M 558 314 C 596 350, 640 388, 662 404"/>
+  <path id="e4" class="link-main" stroke="#4f46e5" marker-end="url(#ar4)" d="M 706 404 C 748 368, 796 322, 816 306"/>
+  <path id="e5" class="link-main" stroke="#b45309" marker-end="url(#ar5)" d="M 856 318 C 894 342, 936 366, 962 378"/>
+
+  <!-- 关系标签 -->
+  <g>
+    <rect class="relbox" x="150" y="296" width="76" height="34" rx="9"/>
+    <text class="relnum" x="158" y="308">第1段</text><text class="reltxt" x="158" y="323">家庭关系</text>
+
+    <rect class="relbox" x="300" y="340" width="76" height="34" rx="9"/>
+    <text class="relnum" x="308" y="352">第2段</text><text class="reltxt" x="308" y="367">雇佣关系</text>
+
+    <rect class="relbox" x="440" y="330" width="76" height="34" rx="9"/>
+    <text class="relnum" x="448" y="342">第3段</text><text class="reltxt" x="448" y="357">隶属关系</text>
+
+    <rect class="relbox" x="580" y="350" width="76" height="34" rx="9"/>
+    <text class="relnum" x="588" y="362">第4段</text><text class="reltxt" x="588" y="377">商务会见</text>
+
+    <rect class="relbox" x="726" y="326" width="76" height="34" rx="9"/>
+    <text class="relnum" x="734" y="338">第5段</text><text class="reltxt" x="734" y="353">机构中介</text>
+
+    <rect class="relbox" x="872" y="332" width="76" height="34" rx="9"/>
+    <text class="relnum" x="880" y="344">第6段</text><text class="reltxt" x="880" y="359">白宫会谈</text>
+  </g>
+
+  <!-- 主链节点 -->
+  <g class="node" data-id="n0">
+    <circle class="halo" cx="110" cy="360" r="38" fill="#0f766e" stroke="#0f766e"/>
+    <circle class="core" cx="110" cy="360" r="30" fill="#0f766e"/>
+    <text class="deg" x="110" y="365">0</text>
+    <text class="name" x="110" y="418">你</text>
+    <text class="role" x="110" y="433">苏州大学学生</text>
+  </g>
+  <g class="node" data-id="n1">
+    <circle class="halo" cx="250" cy="276" r="34" fill="#0d9488" stroke="#0d9488"/>
+    <circle class="core" cx="250" cy="276" r="26" fill="#0d9488"/>
+    <text class="deg" x="250" y="281">1</text>
+    <text class="name" x="250" y="232">直系亲属</text>
+    <text class="role" x="250" y="247">浙能下属公司员工</text>
+  </g>
+  <g class="node" data-id="n2">
+    <circle class="halo" cx="400" cy="400" r="34" fill="#0891b2" stroke="#0891b2"/>
+    <circle class="core" cx="400" cy="400" r="26" fill="#0891b2"/>
+    <text class="deg" x="400" y="405">2</text>
+    <text class="name" x="400" y="456">子公司领导</text>
+    <text class="role" x="400" y="471">亲属供职公司的管理层</text>
+  </g>
+  <g class="node" data-id="n3">
+    <circle class="halo" cx="540" cy="294" r="38" fill="#2563eb" stroke="#2563eb"/>
+    <circle class="core" cx="540" cy="294" r="30" fill="#2563eb"/>
+    <text class="deg" x="540" y="299">3</text>
+    <text class="name" x="540" y="244">胡仲明</text>
+    <text class="role" x="540" y="259">浙能集团董事长（2023 时任）</text>
+  </g>
+  <g class="node" data-id="n4">
+    <circle class="halo" cx="690" cy="420" r="38" fill="#4f46e5" stroke="#4f46e5"/>
+    <circle class="core" cx="690" cy="420" r="30" fill="#4f46e5"/>
+    <text class="deg" x="690" y="425">4</text>
+    <text class="name" x="690" y="478">胡凯诚</text>
+    <text class="role" x="690" y="493">康菲全球副总裁、中国区总裁</text>
+  </g>
+  <g class="node" data-id="n5">
+    <circle class="halo" cx="840" cy="294" r="38" fill="#b45309" stroke="#b45309"/>
+    <circle class="core" cx="840" cy="294" r="30" fill="#b45309"/>
+    <text class="deg" x="840" y="299">5</text>
+    <text class="name" x="840" y="244">瑞安·兰斯</text>
+    <text class="role" x="840" y="259">康菲石油全球 CEO</text>
+  </g>
+  <g class="node" data-id="n6">
+    <circle class="halo" cx="980" cy="390" r="42" fill="#a16207" stroke="#a16207"/>
+    <circle class="core" cx="980" cy="390" r="34" fill="#a16207"/>
+    <text class="deg" x="980" y="395">6</text>
+    <text class="name" x="980" y="450">特朗普</text>
+    <text class="role" x="980" y="465">美国总统</text>
+  </g>
+
+  <text x="540" y="634" text-anchor="middle" class="zone-t">实线箭头 = 六度主链（已核实 / 你提供）　·　共 7 人 6 段，中间 5 位</text>
+</svg>
+</div>
+
+<div class="legend">
+  <span><i></i>有向关系（计入六度）</span>
+  <span><i class="dot"></i>人物节点</span>
+  <span>颜色：青 → 蓝 → 金 表示由起点到终点</span>
+</div>
+
+<div class="grid">
+  <article class="card ph" id="n0" style="--nc:#0f766e">
+    <div class="chead"><span class="deg-tag">度 0 · 起点</span><span class="badge b-user">你提供</span></div>
+    <h2>你</h2><p class="ident">苏州大学学生</p>
+    <p class="desc">链条起点。已知事实：你的学生身份，以及直系亲属在浙能集团下属公司工作。</p>
+  </article>
+  <article class="card ph" id="n1" style="--nc:#0d9488">
+    <div class="chead"><span class="deg-tag">度 1</span><span class="badge b-user">你提供</span></div>
+    <h2>直系亲属</h2><p class="ident">浙能集团下属公司员工</p>
+    <p class="desc">第 1 段：家庭关系。亲属所在公司隶属浙能集团，使沿企业层级向上追溯成为可能。</p>
+  </article>
+  <article class="card ph" id="n2" style="--nc:#0891b2">
+    <div class="chead"><span class="deg-tag">度 2</span><span class="badge b-struct">结构事实</span></div>
+    <h2>子公司领导</h2><p class="ident">亲属供职公司的管理层</p>
+    <p class="desc">第 2、3 段：雇佣关系与隶属关系。子公司受集团管控并向上级汇报。</p>
+  </article>
+  <article class="card" id="n3" style="--nc:#2563eb">
+    <div class="chead"><span class="deg-tag">度 3</span><span class="badge b-verify">已核实</span></div>
+    <h2>胡仲明</h2><p class="ident">浙能集团党委书记、董事长（2023.8 时任）</p>
+    <p class="desc">第 4 段：商务会见。2023 年 8 月 30 日在杭州会见康菲中国总裁胡凯诚一行，探讨油气资源合作。</p>
+  </article>
+  <article class="card" id="n4" style="--nc:#4f46e5">
+    <div class="chead"><span class="deg-tag">度 4</span><span class="badge b-verify">已核实</span></div>
+    <h2>胡凯诚 <span style="font-size:11px;color:#94a3b8;font-weight:400">Markel Hübinette</span></h2><p class="ident">康菲石油全球副总裁、中国区总裁</p>
+    <p class="desc">第 5 段：机构中介。与全球 CEO 瑞安·兰斯同属康菲石油，但<b>两人并非同一人</b>；连接他们的是公司本身。</p>
+  </article>
+  <article class="card" id="n5" style="--nc:#b45309">
+    <div class="chead"><span class="deg-tag">度 5</span><span class="badge b-verify">已核实</span></div>
+    <h2>瑞安·兰斯 <span style="font-size:11px;color:#94a3b8;font-weight:400">Ryan Lance</span></h2><p class="ident">康菲石油董事长兼首席执行官</p>
+    <p class="desc">第 6 段：白宫会谈。2026 年 1 月 9 日出席特朗普与约 20 家油企高管会谈，称应“重组”委内瑞拉能源体系，提及康菲曾在委损失 120 亿美元。</p>
+  </article>
+  <article class="card" id="n6" style="--nc:#a16207">
+    <div class="chead"><span class="deg-tag">度 6 · 终点</span><span class="badge b-verify">已核实</span></div>
+    <h2>特朗普</h2><p class="ident">美国总统</p>
+    <p class="desc">链条终点。与康菲全球 CEO 兰斯同场出席 2026.1.9 白宫油企会谈；会谈作为关系说明，不作为节点计入。</p>
+  </article>
+</div>
+
+<section class="sources">
+  <h2>资料来源与核验</h2>
+  <ol>
+    <li>浙能—康菲商务会见（2023.8.30）：<a href="https://mp.weixin.qq.com/s?__biz=MzA5OTg2MzIwOA==&mid=2658758698&idx=1&sn=f5c8413e8a9dbf23282bd1d548792bf1" target="_blank" rel="noopener">浙能集团官方公众号</a>；<a href="https://www.conocophillips.com/business-units/china/zh/guan-yu-wo-men/china-leadership" target="_blank" rel="noopener">康菲官网中国区高管页</a></li>
+    <li>白宫油企会谈（2026.1.9）：<a href="https://www.news.cn/world/20260110/d46b44a6c6974c2e93d18332050f92f4/c.html" target="_blank" rel="noopener">新华社纽约电，2026.1.10</a></li>
+  </ol>
+  <div class="note">读图提示：六度分隔描述的是“连接通道存在”，表示机构与职业角色之间可追溯的关系，不代表你本人与特朗普存在私人交往。图中节点全部为人，白宫会谈只写在第 6 段连线上作为关系说明。</div>
+</section>
+
+<footer>六度分隔关系网 · 网络图版 · 单文件 HTML，节点与连线可直接在源码中编辑</footer>
+</div>
+<script>
+(function(){
+  var nodes=document.querySelectorAll('svg .node');
+  var edges=document.querySelectorAll('svg .link-main');
+  nodes.forEach(function(n){
+    n.addEventListener('mouseenter',function(){
+      var id=n.getAttribute('data-id');
+      if(id && /^n[0-6]$/.test(id)){
+        var k=parseInt(id.slice(1),10);
+        edges.forEach(function(e,i){ e.classList.toggle('link-hi',i===k||i===k-1); });
+      }
+    });
+    n.addEventListener('mouseleave',function(){
+      edges.forEach(function(e){e.classList.remove('link-hi');});
+    });
+    n.addEventListener('click',function(){
+      var id=n.getAttribute('data-id');
+      if(id){var t=document.getElementById(id);if(t)t.scrollIntoView({behavior:'smooth',block:'center'});}
+    });
+  });
+})();
+</script>
+</body>
+</html>
